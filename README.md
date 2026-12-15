@@ -1,69 +1,43 @@
-import streamlit as st
-import pandas as pd
-import folium
-from streamlit_folium import st_folium
-import plotly.express as px
+# 🏡 PapssImmo
 
-st.set_page_config(
-    page_title="PapssImmo - Recommandateur de banlieues",
-    page_icon="🏡",
-    layout="wide"
-)
+**Aide à la décision immobilière en Île-de-France** : l'application classe les communes selon votre budget, la composition de votre famille et vos priorités (transports, écoles, sécurité, nature, dynamisme, prix, calme).
 
-st.title("🏡 PapssImmo – Trouvez votre ville idéale en Île-de-France")
-st.markdown("Analysez et comparez les meilleures banlieues selon vos critères familiaux et personnels.")
+![Aperçu de l'application](apercu.png)
 
-# ----------------------------
-# Données de base
-# ----------------------------
-data = [
-    ["Asnières-sur-Seine", 6400, 9, 8, 7, 6, 8, 6, 20, 48.91, 2.28],
-    ["Boulogne-Billancourt", 8900, 10, 9, 8, 7, 9, 5, 15, 48.84, 2.24],
-    ["Nogent-sur-Marne", 5800, 8, 9, 8, 8, 7, 6, 30, 48.83, 2.47],
-    ["Noisy-le-Grand", 4000, 7, 7, 6, 7, 8, 7, 35, 48.84, 2.55],
-    ["Clichy", 6800, 9, 7, 6, 5, 8, 5, 20, 48.90, 2.31],
-    ["Saint-Germain-en-Laye", 7200, 8, 9, 9, 9, 8, 8, 40, 48.90, 2.09],
-    ["Levallois-Perret", 9600, 10, 9, 7, 8, 9, 5, 15, 48.90, 2.28],
-    ["Suresnes", 7300, 9, 8, 8, 8, 8, 6, 25, 48.87, 2.22],
-    ["Maisons-Alfort", 5600, 8, 8, 8, 8, 7, 6, 30, 48.80, 2.44],
-    ["Versailles", 8200, 7, 9, 10, 9, 7, 7, 45, 48.80, 2.13]
-]
+## Ce que fait l'application
 
-columns = ["Commune", "Prix_m2", "Transports", "Écoles", "Sécurité", "Nature", "Dynamisme", "Bruit", "Temps_Paris", "Lat", "Lon"]
-df = pd.DataFrame(data, columns=columns)
+- **Profil** : budget, surface recherchée, temps de trajet maximal vers Paris, âge du couple et des enfants.
+- **Priorités** : un curseur par critère pour indiquer son importance. Les pondérations sont ajustées automatiquement selon la famille (plus de poids aux écoles et à la sécurité avec de jeunes enfants, par exemple).
+- **Classement** : un score sur 10 par commune compatible, le détail des notes en radar et un export CSV.
+- **Carte** : les communes compatibles sur une carte interactive, colorées selon leur score.
 
-# ----------------------------
-# Filtres utilisateur
-# ----------------------------
-col1, col2, col3 = st.columns(3)
-budget = col1.number_input("💰 Budget total (€)", 200000, 1500000, 600000, step=50000)
-surface = col2.number_input("📐 Surface (m²)", 40, 150, 80)
-temps_max = col3.slider("⏱️ Temps max vers Paris (min)", 10, 90, 45)
+## Méthode
 
-# Calcul des critères
-df["Prix_total"] = df["Prix_m2"] * surface
-df["Score"] = (
-    df["Transports"] * 0.2 +
-    df["Écoles"] * 0.2 +
-    df["Sécurité"] * 0.15 +
-    df["Nature"] * 0.15 +
-    df["Dynamisme"] * 0.1 +
-    (10 - df["Bruit"]) * 0.1 +
-    ((df["Prix_m2"].max() - df["Prix_m2"]) / (df["Prix_m2"].max() - df["Prix_m2"].min()) * 10) * 0.1
-)
+1. Les communes hors budget (prix au m² × surface) ou trop éloignées de Paris sont écartées.
+2. Chaque commune a une note de 0 à 10 par critère ; le prix est normalisé (le moins cher obtient 10).
+3. Le score est la moyenne pondérée des notes.
 
-# Filtrage
-df = df[(df["Prix_total"] <= budget) & (df["Temps_Paris"] <= temps_max)]
-df = df.sort_values("Score", ascending=False)
+## Données
 
-# ----------------------------
-# Affichage
-# ----------------------------
-if df.empty:
-    st.warning("Aucune commune ne correspond à vos critères.")
-else:
-    st.success(f"{len(df)} communes correspondent à vos critères.")
-    m = folium.Map(location=[48.86, 2.35], zoom_start=10)
-    for _, row in df.head(5).iterrows():
-        folium.Marker([row["Lat"], row["Lon"]], popup=f"{row['Commune']} — {row['Score']:.1f}/10").add_to(m)
-    st_folium(m, width=700, height=400)
+Version de démonstration : 10 communes, avec des notes et des prix au m² **indicatifs** saisis à la main.
+Prochaine étape : brancher des sources ouvertes (DVF pour les prix, Île-de-France Mobilités pour les transports, données de l'Éducation nationale pour les écoles).
+
+## Lancer l'application
+
+```bash
+pip install -r requirements.txt
+streamlit run streamlit_app.py
+```
+
+## Structure
+
+| Fichier | Rôle |
+|---|---|
+| `streamlit_app.py` | Navigation entre les pages |
+| `core.py` | Données, calcul des scores, barre latérale commune |
+| `accueil.py` | Page d'accueil |
+| `pages/` | Classement, carte, à propos |
+
+## Technologies
+
+Python · Streamlit · pandas · Plotly · Folium

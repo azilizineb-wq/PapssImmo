@@ -16,7 +16,7 @@ if res.empty:
 def couleur(score):
     return "green" if score >= 7.5 else "orange" if score >= 6 else "red"
 
-m = folium.Map(location=[48.86, 2.35], zoom_start=10, tiles="cartodbpositron")
+m = folium.Map(location=[48.86, 2.35], zoom_start=10, tiles="OpenStreetMap")
 folium.Marker([48.8566, 2.3522], tooltip="Paris", icon=folium.Icon(color="gray", icon="star")).add_to(m)
 for i, r in res.iterrows():
     folium.Marker(
